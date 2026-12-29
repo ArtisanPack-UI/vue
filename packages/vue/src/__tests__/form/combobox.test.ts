@@ -87,6 +87,23 @@ describe('Combobox', () => {
     expect(partOf('status')!.getAttribute('role')).toBe('status');
   });
 
+  it('forwards aria-label, aria-describedby and autocomplete to the input, not the root', () => {
+    const { container } = render(Combobox, {
+      props: { options: PROPERTIES, hint: 'Pick one.' },
+      attrs: {
+        'aria-label': 'Country',
+        'aria-describedby': 'country-help',
+        autocomplete: 'country-name',
+      },
+    });
+    const root = container.querySelector('.apui-combobox')!;
+    expect(root.hasAttribute('aria-label')).toBe(false);
+    expect(root.hasAttribute('aria-describedby')).toBe(false);
+    expect(input().getAttribute('aria-label')).toBe('Country');
+    expect(input().getAttribute('aria-describedby')).toBe(`country-help ${input().id}-hint`);
+    expect(input().getAttribute('autocomplete')).toBe('country-name');
+  });
+
   it('filters as you type, marks the match and emits search-change', async () => {
     const events: Record<string, unknown[]> = {};
     bound({}, null, events);
