@@ -229,8 +229,13 @@ function withClass(zagProps: unknown, name: ComboboxPart): Record<string, unknow
   return className ? mergeProps(own, { class: className }) : own;
 }
 
+/** Attributes that name or describe the input itself, not the root wrapper. */
+const INPUT_ATTRS = ['aria-label', 'aria-labelledby', 'aria-describedby', 'autocomplete'] as const;
+
 function rootAttrs(): Record<string, unknown> {
-  return mergeProps(attrs, combo.value.getRootProps() as Record<string, unknown>, {
+  const root = { ...attrs };
+  for (const name of INPUT_ATTRS) delete root[name];
+  return mergeProps(root, combo.value.getRootProps() as Record<string, unknown>, {
     class: ['apui-combobox', props.classes?.root],
     id: undefined,
     'data-size': props.size,
@@ -260,10 +265,15 @@ function onKeydown(event: KeyboardEvent): void {
 
 function controlAttrs(): Record<string, unknown> {
   const describedBy = [
+    typeof attrs['aria-describedby'] === 'string' ? attrs['aria-describedby'] : undefined,
     hasHint() ? `${controlId()}-hint` : undefined,
     hasError() ? `${controlId()}-error` : undefined,
   ].filter(Boolean);
-  return mergeProps(withClass(combo.value.getInputProps(), 'control'), {
+  const forwarded: Record<string, unknown> = {};
+  for (const name of INPUT_ATTRS) {
+    if (name !== 'aria-describedby' && attrs[name] !== undefined) forwarded[name] = attrs[name];
+  }
+  return mergeProps(withClass(combo.value.getInputProps(), 'control'), forwarded, {
     'aria-describedby': describedBy.length ? describedBy.join(' ') : undefined,
     onKeydown,
   });
